@@ -153,6 +153,11 @@ async function saveToSheets(data) {
 const NOTIFICATION_EMAIL = 'info@ai-am-solutions.co.il';
 let lastEmailStatus = null; // e.g. 'sent' or an SMTP error code, for /api/health
 
+// Clean pasted values: stray spaces or quotes break Gmail login (535).
+const clean      = v => (v || '').trim().replace(/^["']|["']$/g, '').trim();
+const EMAIL_USER = clean(process.env.EMAIL_USER);
+const EMAIL_PASS = clean(process.env.EMAIL_PASSWORD).replace(/\s+/g, ''); // App Passwords are shown with spaces
+
 let transporter = null;
 
 function getTransporter() {
@@ -162,8 +167,8 @@ function getTransporter() {
     port:   parseInt(process.env.EMAIL_PORT) || 587,
     secure: parseInt(process.env.EMAIL_PORT) === 465,
     auth: {
-      user: process.env.EMAIL_USER,
-      pass: process.env.EMAIL_PASSWORD,
+      user: EMAIL_USER,
+      pass: EMAIL_PASS,
     },
   });
   return transporter;
@@ -273,7 +278,7 @@ app.post('/api/submit', async (req, res) => {
     pending.set(token, { data, createdAt: new Date() });
 
     const baseUrl = getBaseUrl(req);
-    const emailEnabled = process.env.EMAIL_USER && process.env.EMAIL_PASSWORD;
+    const emailEnabled = EMAIL_USER && EMAIL_PASS;
     if (emailEnabled) {
       await sendNotification(data, token, baseUrl)
         .then(() => { lastEmailStatus = 'sent'; })
@@ -337,7 +342,9 @@ function page(title, body, color) {
 app.get('/api/health', (req, res) => {
   res.json({
     apiKey: !!process.env.ANTHROPIC_API_KEY,
-    emailConfigured: !!(process.env.EMAIL_USER && process.env.EMAIL_PASSWORD),
+    emailConfigured: !!(EMAIL_USER && EMAIL_PASS),
+    userLooksLikeEmail: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(EMAIL_USER),
+    passwordLooksLikeAppPassword: /^[a-z]{16}$/i.test(EMAIL_PASS),
     notifyTo: NOTIFICATION_EMAIL,
     lastEmail: lastEmailStatus,
   })
