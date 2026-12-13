@@ -149,6 +149,9 @@ async function saveToSheets(data) {
 
 // ─── Email ────────────────────────────────────────────────────────────────────
 
+// Questionnaire notifications always go to this address only.
+const NOTIFICATION_EMAIL = 'info@ai-am-solutions.co.il';
+
 let transporter = null;
 
 function getTransporter() {
@@ -243,7 +246,7 @@ async function sendNotification(data, token, baseUrl) {
 
   await t.sendMail({
     from:    process.env.EMAIL_FROM,
-    to:      process.env.NOTIFICATION_EMAIL,
+    to:      NOTIFICATION_EMAIL,
     subject,
     html,
   });
