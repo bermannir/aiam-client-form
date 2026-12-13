@@ -275,6 +275,8 @@ app.post('/api/submit', async (req, res) => {
     const emailEnabled = process.env.EMAIL_USER && process.env.EMAIL_PASSWORD;
     if (emailEnabled) {
       await sendNotification(data, token, baseUrl).catch(e => console.error('Email error:', e.message));
+    } else {
+      console.error('Email error: EMAIL_USER or EMAIL_PASSWORD is not set, notification not sent');
     }
 
     res.json({ success: true });
