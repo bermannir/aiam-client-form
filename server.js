@@ -151,6 +151,7 @@ async function saveToSheets(data) {
 
 // Questionnaire notifications always go to this address only.
 const NOTIFICATION_EMAIL = 'info@ai-am-solutions.co.il';
+let lastEmailStatus = null; // e.g. 'sent' or an SMTP error code, for /api/health
 
 let transporter = null;
 
@@ -274,7 +275,12 @@ app.post('/api/submit', async (req, res) => {
     const baseUrl = getBaseUrl(req);
     const emailEnabled = process.env.EMAIL_USER && process.env.EMAIL_PASSWORD;
     if (emailEnabled) {
-      await sendNotification(data, token, baseUrl).catch(e => console.error('Email error:', e.message));
+      await sendNotification(data, token, baseUrl)
+        .then(() => { lastEmailStatus = 'sent'; })
+        .catch(e => {
+          lastEmailStatus = [e.code, e.responseCode].filter(Boolean).join(' ') || 'error';
+          console.error('Email error:', e.message);
+        });
     } else {
       console.error('Email error: EMAIL_USER or EMAIL_PASSWORD is not set, notification not sent');
     }
@@ -333,6 +339,7 @@ app.get('/api/health', (req, res) => {
     apiKey: !!process.env.ANTHROPIC_API_KEY,
     emailConfigured: !!(process.env.EMAIL_USER && process.env.EMAIL_PASSWORD),
     notifyTo: NOTIFICATION_EMAIL,
+    lastEmail: lastEmailStatus,
   })
 })
 
