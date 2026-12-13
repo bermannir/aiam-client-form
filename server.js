@@ -329,7 +329,11 @@ function page(title, body, color) {
 
 // ─── Health check ─────────────────────────────────────────────────────────────
 app.get('/api/health', (req, res) => {
-  res.json({ apiKey: !!process.env.ANTHROPIC_API_KEY })
+  res.json({
+    apiKey: !!process.env.ANTHROPIC_API_KEY,
+    emailConfigured: !!(process.env.EMAIL_USER && process.env.EMAIL_PASSWORD),
+    notifyTo: NOTIFICATION_EMAIL,
+  })
 })
 
 // ─── Chat API ─────────────────────────────────────────────────────────────────
